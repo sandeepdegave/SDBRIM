@@ -363,7 +363,7 @@ function search(kb, q, k = 8) {
   const ctx = [], per = {};
   for (const [s, c] of scored) {
     if (ctx.length >= k) break;
-    if ((per[c.doc] || 0) >= 3) continue;
+    if ((per[c.doc] || 0) >= 5) continue;
     per[c.doc] = (per[c.doc] || 0) + 1;
     ctx.push({ ...c, score: s });
   }
@@ -378,8 +378,45 @@ function covers(kb, ctx, qt, strictness) {
   return known / qt.length >= 0.5 && top / qt.length >= need && ctx[0].score >= 1.0;
 }
 
+const DEF_Q = /^\s*(what\s+(is|are|does)|define|definition|meaning|explain|tell me about|describe)\b/i;
+
+function defTerms(q) {
+  return (q.match(/[A-Za-z][A-Za-z0-9\-/]+/g) || []).filter((w) => w.length > 1 && !STOP.has(w.toLowerCase()) && !/^(what|define|definition|meaning|explain|tell|describe|brim|sap|me)$/i.test(w));
+}
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// For "What is X?" questions: find the passages that define X (a table row that starts with X, "Long name (X)", "X is ...").
+function definitionPassages(kb, q) {
+  if (!DEF_Q.test(q)) return [];
+  const terms = defTerms(q);
+  if (!terms.length) return [];
+  const res = [];
+  for (const c of kb.chunks) {
+    let best = 0;
+    for (const raw of c.text.split("\n")) {
+      const line = raw.trim();
+      if (!line || /back to index|how to use:/i.test(line)) continue;
+      const lead = line.startsWith("|") ? line.replace(/^\|/, "").split("|")[0] : line.slice(0, 90);
+      for (const t of terms) {
+        const re = new RegExp("(^|[^A-Za-z0-9])" + esc(t) + "([^A-Za-z0-9]|$)", "i");
+        if (!re.test(lead)) continue;
+        let sc = 1;
+        if (new RegExp("\\(" + esc(t) + "\\)", "i").test(lead)) sc += 2;           // "Subscription Order Management (SOM)"
+        if (new RegExp("^\\W*" + esc(t) + "\\b", "i").test(lead)) sc += 1;         // starts with the term
+        if (/\b(is|are|means|stands for)\b/i.test(line.slice(0, 140)) || line.startsWith("|")) sc += 0.5;
+        best = Math.max(best, sc);
+      }
+    }
+    if (best >= 2) res.push([best, c]);
+  }
+  res.sort((a, b) => b[0] - a[0]);
+  return res.slice(0, 2).map(([, c]) => c);
+}
+
 function extractive(q, ctx) {
   const qt = new Set(toks(q));
+  const isDef = DEF_Q.test(q);
+  const rawTerms = (q.match(/[A-Za-z][A-Za-z0-9\-/]+/g) || []).filter((w) => w.length > 1 && !STOP.has(w.toLowerCase()) && !/^(what|define|definition|meaning|explain|tell|describe|brim|sap)$/i.test(w));
   const cands = [];
   const topScore = ctx.length && ctx[0].score != null ? ctx[0].score : 0;
   ctx.slice(0, 6).forEach((c, ix) => {
@@ -396,11 +433,20 @@ function extractive(q, ctx) {
         const vals = line.replace(/^\||\|$/g, "").split("|").map((x) => x.trim());
         rowText = vals.map((v, k) => (v ? (header[k] ? header[k] + ": " + v : v) : "")).filter(Boolean).join("; ");
       }
-      if (rowText.length < 12 || [c.head, c.title].includes(line.replace(/^#+\s*/, ""))) continue;
+      if (rowText.length < 12 || [c.head, c.title].includes(line.replace(/^#+\s*/, "")) || /back to index|how to use:/i.test(line)) continue;
       const lt = new Set(toks(rowText));
       let hit = 0;
       for (const w of lt) if (qt.has(w)) hit++;
-      if (hit) cands.push([hit / (1 + Math.log(1 + lt.size)) + (i === 1 ? 0.3 : 0) + (rowText !== line ? 0.2 : 0), i, rowText]);
+      if (hit) {
+        let score = hit / (1 + Math.log(1 + lt.size)) + (i === 1 ? 0.3 : 0) + (rowText !== line ? 0.2 : 0);
+        if (isDef && rawTerms.length) {
+          // a definition names the term at the start: "Subscription Order Management (SOM) | ..." or "SOM is ..."
+          const lead = (isRow ? line.replace(/^\|/, "").split("|")[0] : line.slice(0, 80)).toLowerCase();
+          if (rawTerms.some((t) => new RegExp("(^|[^a-z0-9])" + t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z0-9]|$)").test(lead))) score += 1.2;
+          if (/\b(is|are|means|stands for)\b/i.test(line.slice(0, 120))) score += 0.2;
+        }
+        cands.push([score, i, rowText]);
+      }
     }
   });
   cands.sort((a, b) => b[0] - a[0]);
@@ -540,6 +586,13 @@ async function ask(env, q, history) {
       if (r2.ctx.length && (!ctx.length || r2.ctx[0].score > ctx[0].score)) ctx = r2.ctx;
     }
     let found = covers(kb, ctx, qt, s.match);
+    const defs = s.rag ? definitionPassages(kb, q) : [];
+    if (defs.length) {
+      const topScore = ctx.length ? ctx[0].score : 1;
+      const seen = new Set(defs.map((d) => d.text));
+      ctx = [...defs.map((d) => ({ ...d, score: topScore })), ...ctx.filter((c) => !seen.has(c.text))].slice(0, 8);
+      found = true;
+    }
     const eng = ENGINES[s.engine] || ENGINES.lite;
     if (found) {
       if (eng.model && env.ANTHROPIC_API_KEY) {
