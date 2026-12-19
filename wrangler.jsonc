@@ -13,7 +13,7 @@
       "binding": "DB",
       "database_name": "sdbrim",
       // Paste the Database ID from Cloudflare dashboard > Storage & Databases > D1 > sdbrim
-      "database_id": "PASTE-YOUR-D1-DATABASE-ID-HERE"
+      "database_id": "4747119d-81fd-4d07-882a-569fe67672ef"
     }
   ],
   "observability": { "enabled": true }
