@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDBRIM</title>
+<meta name="description" content="SDBRIM knowledge assistant: answers from our documents first, then trusted websites, with sources.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--g:#25b864;--gd:#128c4a;--gl:#e7f8ee;--ink:#0f1b24;--mute:#5d6b76;--line:#e3e9ee;--bg:#f6faf8;--card:#fff;--side:#4a4f55;--side2:#5a6067;--blue:#2f6fec;--pur:#8a3ffc;--pink:#e83e8c;--amber:#f0a92e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;min-height:38px}
+button.pri{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}button.pri:hover{background:var(--gd)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+input[type=text],input[type=password],textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff}
+h1,h2,h3,h4{margin:0;line-height:1.15}
+.top{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:10px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}.brand b{font-size:22px;letter-spacing:.5px}.brand span{color:var(--mute);font-size:13px;display:block}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs button{border:0;background:transparent;font-weight:600;color:var(--mute);border-radius:0;border-bottom:3px solid transparent;text-transform:uppercase;font-size:13px;letter-spacing:.4px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--g)}
+.pill{font-size:12px;border-radius:999px;padding:3px 10px;background:var(--gl);color:var(--gd);font-weight:600;white-space:nowrap}
+.view{padding:18px 20px;max-width:1400px;margin:0 auto}
+/* chat */
+.chatwrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px}
+@media(max-width:860px){.chatwrap{grid-template-columns:minmax(0,1fr)}.flow{order:2;position:static;max-height:none}.chat{height:auto;min-height:70vh}}
+.flow{background:var(--side);border-radius:14px;padding:14px;color:#fff;align-self:start}
+.flow h4{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:#d9dde1;text-align:center;margin:4px 0 12px}
+.node{background:var(--side2);border-radius:10px;padding:10px 12px;margin:0 0 6px;position:relative}
+.node .tag{display:inline-block;background:var(--g);color:#fff;font-weight:700;font-size:12px;padding:2px 10px;border-radius:999px;margin-bottom:6px}
+.node p{margin:0;font-size:13px;color:#eef1f3}.node.on{background:#fff;color:var(--ink)}.node.on p{color:var(--ink)}
+.plus{display:block;text-align:center;color:#9fe7bf;font-size:16px;line-height:14px;margin:2px 0 6px}
+.chat{background:#fff;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;height:calc(100vh - 110px);min-height:460px}
+.flow{position:sticky;top:12px;max-height:calc(100vh - 110px);overflow:auto}
+.log{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:16px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:10px 6px}
+@media(max-width:1100px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h2{font-size:34px;font-weight:800;letter-spacing:-.5px}.hero h2 em{color:var(--g);font-style:normal}
+.why{list-style:none;padding:0;margin:16px 0}.why li{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.why i{width:34px;height:34px;border-radius:50%;background:var(--gl);display:grid;place-items:center;color:var(--gd);font-style:normal;font-weight:700;flex:none}
+.sugg{display:flex;flex-wrap:wrap;gap:8px}.sugg button{background:var(--gl);border-color:#c9eed8;font-size:14px;text-align:left}
+.orbit{position:relative;width:100%;max-width:440px;aspect-ratio:1;margin:0 auto}
+.orbit .chip{position:absolute;width:96px;height:96px;border-radius:50%;background:#fff;box-shadow:0 6px 22px rgba(15,27,36,.08);display:grid;place-items:center;text-align:center;font-size:12px;font-weight:600;padding:8px;line-height:1.2}
+.orbit .chip b{display:block;color:var(--g);font-size:20px}
+.row{display:flex;gap:12px;align-items:flex-start}.row.me{flex-direction:row-reverse}
+.ava{width:44px;height:44px;flex:none}
+.bub{background:#f1f5f7;border-radius:4px 16px 16px 16px;padding:12px 14px;max-width:min(760px,86%)}
+.me .bub{background:var(--g);color:#fff;border-radius:16px 4px 16px 16px;white-space:pre-wrap}
+.bub p{margin:0 0 8px}.bub p:last-child{margin:0}.bub ul,.bub ol{margin:4px 0 8px;padding-left:20px}
+.bub table{border-collapse:collapse;font-size:13px;margin:6px 0}.bub td,.bub th{border:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top;background:#fff}
+.scroll{overflow-x:auto}
+.src{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:6px}
+.b-doc{background:#e8f0ff;color:#1d4fc4}.b-web{background:#fff1e0;color:#a35a00}.b-faq{background:#f3e8ff;color:#6d28d9}.b-none{background:#fde8e8;color:#b42318}
+.src ol{margin:2px 0 6px;padding-left:20px}.src a{color:var(--blue)}
+.cite{min-height:0;padding:0 6px;font-size:11px;line-height:17px;border-radius:5px;background:#e8f0ff;color:#1d4fc4;font-weight:700;border:0;vertical-align:1px}
+.wchip{display:inline-block;font-size:11px;line-height:17px;padding:0 6px;border-radius:5px;background:#fff1e0;color:#a35a00;font-weight:700;vertical-align:1px}
+.link{background:none;border:0;padding:0;min-height:0;color:var(--blue);text-decoration:underline;text-align:left}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.acts button{min-height:30px;padding:3px 10px;font-size:12px}
+.compose{border-top:1px solid var(--line);padding:12px;display:flex;gap:8px;align-items:flex-end}
+.compose textarea{min-height:46px;max-height:200px;resize:vertical}
+.thinking{display:inline-flex;gap:4px}.thinking i{width:7px;height:7px;border-radius:50%;background:var(--g);animation:b 1s infinite}.thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* cards / setup */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}@media(max-width:1000px){.grid3{grid-template-columns:minmax(0,1fr)}}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:20px;position:relative}
+.card .num{position:absolute;right:18px;top:18px;width:34px;height:34px;border-radius:9px;color:#fff;font-weight:700;display:grid;place-items:center}
+.card .ico{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:22px;margin-bottom:14px}
+.card .kick{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.card h3{font-size:20px;margin:4px 0 6px}.card p.d{color:var(--mute);margin:0 0 12px}
+.card label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
+.c1{border-color:#c9dafc}.c1 .num{background:var(--blue)}.c1 .ico{background:#edf3ff}.c1 .kick{color:var(--blue)}
+.c2{border-color:#e2cffd}.c2 .num{background:var(--pur)}.c2 .ico{background:#f5eeff}.c2 .kick{color:var(--pur)}
+.c3{border-color:#f9c9de}.c3 .num{background:var(--pink)}.c3 .ico{background:#fdedf4}.c3 .kick{color:var(--pink)}
+.c4{border-color:#bfe9d1}.c4 .num{background:var(--g)}.c4 .ico{background:var(--gl)}.c4 .kick{color:var(--gd)}
+.c5{border-color:#fbe0b0}.c5 .num{background:var(--amber)}.c5 .ico{background:#fff6e5}.c5 .kick{color:#b77400}
+.c6{border-color:#c6e4f2}.c6 .num{background:#1795c4}.c6 .ico{background:#eaf6fb}.c6 .kick{color:#1170a0}
+.c7{border-color:#d6dbe0}.c7 .num{background:#334155}.c7 .ico{background:#eef1f4}.c7 .kick{color:#334155}
+.eng{display:grid;gap:8px}.eng label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:0;font-weight:400;cursor:pointer}
+.eng label.sel{border-color:var(--pur);background:#faf6ff}.eng b{display:block}.eng small{color:var(--mute)}
+.tog{display:flex;align-items:center;gap:10px;font-weight:600}.tog input{width:18px;height:18px}
+.hero2{text-align:center;margin:4px 0 20px}.hero2 .pill{background:#0f2a1d;color:#7ff0b2}.hero2 h2{font-size:36px;font-weight:800;margin:10px 0 6px}.hero2 p{color:var(--mute);margin:0}
+/* knowledge */
+.drop{border:2px dashed #9fdcbc;background:var(--gl);border-radius:16px;padding:26px;text-align:center}
+.drop.over{background:#d5f3e2}
+.dlist{display:grid;gap:8px;margin-top:14px}
+.ditem{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ft{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:12px;color:#fff}
+.ditem small{color:var(--mute);display:block}.ditem .btns{display:flex;gap:6px;flex-wrap:wrap}.ditem .btns button{min-height:30px;padding:3px 10px;font-size:12px}
+/* board / analytics */
+table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+table.t th,table.t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:13px}
+table.t th{background:#f1f5f7;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}@media(max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.kpi b{font-size:28px;display:block}.kpi span{color:var(--mute);font-size:13px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.panel h4{font-size:13px;text-transform:uppercase;letter-spacing:.5px;text-align:center;margin-bottom:10px}
+.legend{list-style:none;padding:0;margin:0;font-size:13px}.legend li{display:flex;gap:8px;align-items:center;margin:4px 0}.legend i{width:14px;height:10px;display:inline-block}
+dialog{border:0;border-radius:16px;padding:0;width:min(820px,94vw);max-height:88vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog .dh{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+dialog .db{padding:16px 18px;overflow:auto;max-height:calc(88vh - 70px)}
+mark{background:#fff3b0}
+.toast{position:fixed;right:18px;bottom:18px;background:#0f1b24;color:#fff;padding:10px 14px;border-radius:10px;max-width:420px;z-index:20}
+.hint{color:var(--mute);font-size:13px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="bot" viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" fill="#e7f8ee"/><rect x="26" y="26" width="68" height="56" rx="26" fill="#fff" stroke="#d6e4dc" stroke-width="2"/>
+<rect x="20" y="44" width="10" height="20" rx="5" fill="#25b864"/><rect x="90" y="44" width="10" height="20" rx="5" fill="#25b864"/>
+<rect x="34" y="36" width="52" height="36" rx="16" fill="#101820"/><circle cx="49" cy="52" r="6" fill="#3ef08c"/><circle cx="71" cy="52" r="6" fill="#3ef08c"/>
+<path d="M50 62q10 7 20 0" stroke="#3ef08c" stroke-width="3.5" fill="none" stroke-linecap="round"/><rect x="40" y="84" width="40" height="26" rx="12" fill="#fff" stroke="#d6e4dc" stroke-width="2"/>
+<path d="M52 92h16a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4h-9l-5 4v-4h-2a4 4 0 0 1-4-4v-3a4 4 0 0 1 4-4z" fill="#25b864"/></symbol></defs></svg>
+
+<header class="top">
+ <div class="brand"><svg width="40" height="40"><use href="#bot"/></svg><div><b id="bname">SDBRIM</b><span>Knowledge assistant · documents first, then websites</span></div></div>
+ <nav class="tabs" role="tablist">
+  <button role="tab" data-v="chat" aria-selected="true">Main chat flow</button>
+  <button role="tab" data-v="kb" class="adm" hidden>Knowledge base</button>
+  <button role="tab" data-v="board" class="adm" hidden>Q&amp;A board</button>
+  <button role="tab" data-v="stats" class="adm" hidden>Analytics</button>
+  <button role="tab" data-v="setup" class="adm" hidden>Chatbot settings</button>
+ </nav>
+ <span class="pill" id="engpill">Engine: Lite</span><button type="button" id="adminBtn">Admin sign-in</button>
+</header>
+
+<section class="view" id="v-chat">
+ <div class="chatwrap">
+  <aside class="flow" aria-label="Chat flow">
+   <h4>Main chat flow</h4>
+   <div class="node" id="n-welcome"><span class="tag">Welcome</span><p id="welcomeTxt"></p></div><span class="plus">+</span>
+   <div class="node" id="n-ask"><span class="tag">T1</span><p>User asks a question</p></div><span class="plus">+</span>
+   <div class="node" id="n-faq"><span class="tag">T2</span><p>Check saved answers (Q&amp;A board)</p></div><span class="plus">+</span>
+   <div class="node" id="n-docs"><span class="tag">T3</span><p>Search knowledge documents</p></div><span class="plus">+</span>
+   <div class="node" id="n-web"><span class="tag">T4</span><p>Not found? Search websites</p></div><span class="plus">+</span>
+   <div class="node" id="n-cite"><span class="tag">T5</span><p>Answer with sources shown</p></div><span class="plus">+</span>
+   <div class="node" id="n-wrap"><span class="tag">Wrap-up</span><p id="wrapTxt"></p></div>
+   
+  </aside>
+  <div class="chat">
+   <div class="log" id="log">
+    <div class="hero" id="hero">
+     <div>
+      <h2>Ask <em>SDBRIM</em><br>anything in your documents</h2>
+      <ul class="why">
+       <li><i>1</i><span>Looks in your knowledge documents first: text, Word, Excel, PowerPoint, PDF and images</span></li>
+       <li><i>2</i><span>Searches trusted websites only when the documents don't have the answer</span></li>
+       <li><i>3</i><span>Tells you where every answer came from, document or website</span></li>
+       <li><i>4</i><span>Available any time, from any browser</span></li>
+      </ul>
+      <div class="sugg" id="sugg"></div>
+     </div>
+     <div class="orbit" aria-hidden="true">
+      <svg viewBox="0 0 400 400" style="position:absolute;inset:0;width:100%;height:100%"><circle cx="200" cy="200" r="150" fill="none" stroke="#25b864" stroke-dasharray="5 6" stroke-width="1.5"/>
+      <rect x="120" y="85" width="160" height="250" rx="80" fill="#f1fbf5" stroke="#dfeee5" stroke-width="2"/><use href="#bot" x="120" y="130" width="160" height="160"/></svg>
+      <div class="chip" style="left:calc(50% - 48px);top:0"><span><b>⚡</b>Instant answers</span></div>
+      <div class="chip" style="right:0;top:24%"><span><b>📄</b>Documents first</span></div>
+      <div class="chip" style="right:2%;bottom:14%"><span><b>🌐</b>Web fallback</span></div>
+      <div class="chip" style="left:2%;bottom:14%"><span><b>🔗</b>Sources shown</span></div>
+      <div class="chip" style="left:0;top:24%"><span><b>24/7</b>Always on</span></div>
+     </div>
+    </div>
+   </div>
+   <form class="compose" id="form"><textarea id="q" placeholder="Type your question… (Enter to send, Shift+Enter for a new line)" aria-label="Question"></textarea>
+    <button class="pri" id="send" type="submit">Send</button><button type="button" id="clear" title="Start a new conversation">New</button></form>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-kb" hidden>
+ <div class="grid2">
+  <div>
+   <h2 style="font-size:24px;margin-bottom:6px">Knowledge base</h2>
+   <p class="hint" style="margin:0 0 12px">Upload the documents SDBRIM should answer from. Accepted: text (.txt .md .csv .json .html), Word (.docx), Excel (.xlsx), PowerPoint (.pptx), PDF and images (.png .jpg .gif .webp). Old .doc/.xls/.ppt: save as .docx/.xlsx/.pptx first.</p>
+   <div class="drop" id="drop">
+    <svg width="64" height="64"><use href="#bot"/></svg>
+    <p style="margin:8px 0"><b>Drop files here</b> or</p>
+    <label class="pri" style="display:inline-block;background:var(--g);color:#fff;border-radius:10px;padding:9px 16px;font-weight:600;cursor:pointer">Choose files<input type="file" id="files" multiple hidden accept=".txt,.md,.csv,.json,.html,.htm,.docx,.xlsx,.xlsm,.pptx,.pdf,.png,.jpg,.jpeg,.gif,.webp"></label>
+    <label style="display:block;text-align:left;font-weight:600;margin:14px 0 4px" for="caption">Description (recommended for images)</label>
+    <input type="text" id="caption" placeholder="For example: BRIM architecture diagram showing SOM, CC, CI and FI-CA">
+    <p class="hint" id="imgHint" style="margin:8px 0 0"></p>
+   </div>
+   <p id="upmsg" class="hint" aria-live="polite"></p>
+   <div class="panel" style="margin-top:14px"><h4 style="text-align:left">Or paste text</h4><label class="hint" for="ptitle">Title</label><input type="text" id="ptitle"><label class="hint" for="ptext">Text</label><textarea id="ptext" rows="5"></textarea><button class="pri" id="padd" type="button" style="margin-top:8px">Add text</button></div>
+  </div>
+  <div>
+   <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><h3 id="kbcount">Documents</h3><input type="text" id="kbfind" placeholder="Filter documents" style="max-width:240px"></div>
+   <div class="dlist" id="dlist"></div>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-board" hidden>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+  <h2 style="font-size:24px">Q&amp;A board</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="bfilter" style="width:auto"><option value="">All sources</option><option value="documents">Documents</option><option value="web">Websites</option><option value="faq">Saved answers</option><option value="none">Not found</option></select>
+  <input type="text" id="bfind" placeholder="Search questions" style="width:220px"><button id="bclear">Clear history</button></div>
+ </div>
+ <div class="grid2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+  <div class="scroll"><table class="t"><thead><tr><th>When</th><th>Question</th><th>Answered from</th><th>Rating</th><th></th></tr></thead><tbody id="btable"></tbody></table></div>
+  <div class="panel"><h4>Saved answers (asked first)</h4>
+   <p class="hint">A saved answer is used whenever someone asks a very similar question. Use it for approved, standard answers.</p>
+   <label class="hint" for="fq">Question</label><input type="text" id="fq"><label class="hint" for="fa">Answer</label><textarea id="fa" rows="4"></textarea>
+   <input type="hidden" id="fid"><div style="display:flex;gap:8px;margin-top:8px"><button class="pri" id="fsave">Save answer</button><button id="fnew">Clear</button></div>
+   <div id="flist" style="margin-top:12px"></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-stats" hidden>
+ <div class="kpis" id="kpis"></div>
+ <div class="grid2">
+  <div class="panel"><h4>Answer sources</h4><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center"><svg id="pie" width="220" height="220" viewBox="0 0 220 220"></svg><ul class="legend" id="pieLeg"></ul></div></div>
+  <div class="panel"><h4>Chat traffic by time (24 hours)</h4><svg id="bars" viewBox="0 0 520 260" style="width:100%;height:auto"></svg></div>
+  <div class="panel"><h4>Most used documents</h4><div id="topdocs"></div></div>
+  <div class="panel"><h4>Questions the documents could not answer</h4><p class="hint">Upload documents on these topics to answer them without the web.</p><div id="gaps"></div></div>
+ </div>
+</section>
+
+<section class="view" id="v-setup" hidden>
+ <div class="hero2"><span class="pill">⚙ 7-STEP CONFIGURATION</span><h2>Complete agent setup</h2><p>Configure every aspect of your assistant, then save in step 7.</p></div>
+ <div class="grid3">
+  <div class="card c1"><span class="num">1</span><div class="ico">🤖</div><span class="kick">Identity</span><h3>Agent identity</h3><p class="d">Name, priority and purpose of the assistant.</p>
+   <label for="s-name">Agent name</label><input type="text" id="s-name"><label for="s-priority">Priority level</label><select id="s-priority"><option>High</option><option>Medium</option><option>Low</option></select>
+   <label for="s-description">Description / purpose</label><textarea id="s-description" rows="3"></textarea><label for="s-audience">Target audience</label><input type="text" id="s-audience"></div>
+  <div class="card c2"><span class="num">2</span><div class="ico">🧠</div><span class="kick">AI engine</span><h3>AI engine selection</h3><p class="d">From fully offline to expert-level answers.</p>
+   <div class="eng" id="engines"></div>
+   <label>Anthropic API key</label><p class="hint" id="keyState" style="margin:0"></p></div>
+  <div class="card c3"><span class="num">3</span><div class="ico">✨</div><span class="kick">Intelligence</span><h3>Intelligence suite</h3><p class="d">Knowledge base, memory and tools.</p>
+   <label class="tog"><input type="checkbox" id="s-rag"> Knowledge base (RAG) on</label>
+   <label for="s-memory_turns">Conversation memory (turns remembered)</label><select id="s-memory_turns"><option value="0">Off</option><option>3</option><option>6</option><option>10</option></select>
+   <label>Tools</label><p class="hint" style="margin:0">Web search (step 5) · Image reading: <span id="ocrState"></span></p></div>
+  <div class="card c4"><span class="num">4</span><div class="ico">📚</div><span class="kick">Knowledge rules</span><h3>When is it "found"?</h3><p class="d">How closely the documents must match before SDBRIM answers from them instead of the web.</p>
+   <select id="s-match"><option value="strict">Strict: only clear matches, otherwise web</option><option value="normal">Normal (recommended)</option><option value="loose">Loose: prefer documents even on weak matches</option></select>
+   <p class="hint" id="docState"></p></div>
+  <div class="card c5"><span class="num">5</span><div class="ico">🌐</div><span class="kick">Web fallback</span><h3>Website search</h3><p class="d">Used only when the documents don't answer.</p>
+   <label class="tog"><input type="checkbox" id="s-web_fallback"> Search websites when not found</label>
+   <label for="s-web_provider">Search with</label><select id="s-web_provider"><option value="auto">Automatic (Claude if key, else DuckDuckGo)</option><option value="claude">Claude web search only</option><option value="duckduckgo">DuckDuckGo only (free, no key)</option></select>
+   <label for="s-preferred_sites">Preferred websites (comma separated)</label><input type="text" id="s-preferred_sites"></div>
+  <div class="card c6"><span class="num">6</span><div class="ico">💬</div><span class="kick">Conversation</span><h3>Chat flow messages</h3><p class="d">Shown at the start and end of a conversation.</p>
+   <label for="s-welcome">Welcome message</label><textarea id="s-welcome" rows="3"></textarea><label for="s-wrapup">Wrap-up message</label><textarea id="s-wrapup" rows="2"></textarea></div>
+  <div class="card c7"><span class="num">7</span><div class="ico">✅</div><span class="kick">Review</span><h3>Test and launch</h3><p class="d">Check the connection, then save.</p>
+   <button type="button" id="test">Test web search and API key</button><div id="testOut" class="hint" style="margin-top:8px"></div>
+   <button type="button" class="pri" id="save" style="margin-top:12px;width:100%">Save settings</button><p class="hint" id="saveMsg"></p>
+   <label for="s-public_limit">Questions per visitor per hour</label><select id="s-public_limit"><option value="0">No limit</option><option>10</option><option>20</option><option>40</option><option>100</option></select></div>
+ </div>
+</section>
+
+<dialog id="viewer"><div class="dh"><h3 id="vt"></h3><button id="vx" type="button">Close</button></div><div class="db"><p class="hint" id="vm"></p><div id="vbody"></div></div></dialog>
+<dialog id="login"><form id="loginf"><div class="dh"><h3>Admin sign-in</h3><button type="button" id="lx">Close</button></div><div class="db">
+<p class="hint">Administrators upload documents, see the Q&amp;A board and analytics, and change settings. Everyone else can use the chat.</p>
+<label for="lpass" style="font-weight:600">Admin password</label><input type="password" id="lpass" autocomplete="current-password"><p class="hint" id="lmsg"></p>
+<button class="pri" type="submit">Sign in</button></div></form></dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script src="/app.js"></script></body></html>
